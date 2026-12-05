@@ -46,10 +46,10 @@ public enum ActionError: Error, Sendable, Equatable, LocalizedError {
         case .readOnly(let message): message
         case .invalid(let message): message
         case .tooLarge: "Too large (max 25 MB)"
-        case .network(let message): "The Mac could not be reached: \(message)"
-        case .unreadable(let message): "The Mac sent a reply this app couldn't read: \(message)"
-        case .timeout: "The Mac did not finish that action in time."
-        case .server(let status, let message): "The Mac returned HTTP \(status): \(message)"
+        case .network(let message): "The controller could not be reached: \(message)"
+        case .unreadable(let message): "The controller sent a reply this app couldn't read: \(message)"
+        case .timeout: "The controller did not finish that action in time."
+        case .server(let status, let message): "The controller returned HTTP \(status): \(message)"
         }
     }
 

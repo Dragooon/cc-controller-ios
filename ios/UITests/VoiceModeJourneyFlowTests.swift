@@ -111,5 +111,25 @@ final class VoiceModeJourneyFlowTests: JourneyTestCase {
         XCTAssertTrue(pollUntil(timeout: 5) { !status.exists }, "Ending voice mode left the strip up")
         let voiceCalls = try await fixtureRequestCount("POST /api/sessions/\(session)/voice")
         XCTAssertGreaterThanOrEqual(voiceCalls, 2, "Ending voice mode did not turn the note off")
+
+        // With a host that speaks, a reply's long press opens its menu (Read aloud), which takes the long press that
+        // selects a paragraph; Select text opens the reply where any part of it can be selected.
+        let reply = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "car park under the cinema"))
+            .firstMatch
+        XCTAssertTrue(revealInTranscript(reply, in: app), "The spoken reply was not in the transcript")
+        for _ in 0..<4 where !reply.isHittable { app.transcriptScroll.swipeDown() }
+        XCTAssertTrue(reply.isHittable, "The spoken reply was not on screen")
+        reply.press(forDuration: 1.0)
+        let selectText = app.buttons["Select text"]
+        XCTAssertTrue(selectText.waitToExist(timeout: 10), "The reply's menu did not offer Select text")
+        XCTAssertTrue(app.buttons["Read aloud"].exists, "The reply's menu lost Read aloud")
+        selectText.tap()
+        let selectable = app.textViews["select-text-view"]
+        XCTAssertTrue(selectable.waitToExist(timeout: 10), "Select text did not open the reply")
+        XCTAssertTrue((selectable.value as? String ?? "").contains("car park under the cinema"), "Select text showed other text")
+        addScreenshot(named: "reply-select-text")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(pollUntil(timeout: 5) { !selectable.exists }, "Done did not close Select text")
     }
 }

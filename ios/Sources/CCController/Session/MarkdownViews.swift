@@ -104,3 +104,55 @@ private struct MarkdownListView: View {
     }
 }
 
+
+/// A reply as plain, selectable text, for picking out part of it. The reply's long-press menu opens it (Select text)
+/// when that menu has taken the long press that would select a paragraph in the transcript.
+struct SelectTextSheet: View {
+    let markdown: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            SelectableTextView(text: selectableText(fromMarkdown: markdown))
+                .background(.ccBackground)
+                .navigationTitle("Select text")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Done", role: .close) { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
+/// The reply's words without inline markdown marks (bold, code, links), keeping its lines.
+func selectableText(fromMarkdown markdown: String) -> String {
+    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+    guard let parsed = try? AttributedString(markdown: markdown, options: options) else { return markdown }
+    return String(parsed.characters)
+}
+
+/// A read-only text view: unlike SwiftUI's Text, it selects any range, with the system's handles and edit menu.
+private struct SelectableTextView: UIViewRepresentable {
+    let text: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let textView = UITextView()
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.backgroundColor = .clear
+        textView.font = UIFont.preferredFont(forTextStyle: .body)
+        textView.adjustsFontForContentSizeCategory = true
+        textView.textColor = .label
+        textView.textContainerInset = UIEdgeInsets(top: 12, left: 16, bottom: 32, right: 16)
+        textView.alwaysBounceVertical = true
+        textView.dataDetectorTypes = [.link]
+        textView.accessibilityIdentifier = "select-text-view"
+        return textView
+    }
+
+    func updateUIView(_ textView: UITextView, context: Context) {
+        if textView.text != text { textView.text = text }
+    }
+}

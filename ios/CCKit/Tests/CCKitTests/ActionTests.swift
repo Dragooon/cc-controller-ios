@@ -10,7 +10,7 @@ final class ActionTests: XCTestCase {
         let mapped = app.actionError(for: APIError.decoding(detail))
 
         XCTAssertEqual(mapped, .unreadable(detail))
-        XCTAssertEqual(mapped.userMessage, "The Mac sent a reply this app couldn't read: \(detail)")
+        XCTAssertEqual(mapped.userMessage, "The controller sent a reply this app couldn't read: \(detail)")
         XCTAssertTrue(app.actionError(for: APIError.transport(URLError(.notConnectedToInternet))).userMessage.contains("could not be reached"))
     }
 

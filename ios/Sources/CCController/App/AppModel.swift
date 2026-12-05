@@ -867,7 +867,7 @@ final class AppModel {
             switch await auth.startPairing(deviceName: deviceName) {
             case .success:
                 guard let details = auth.pairingDetails else {
-                    connectionMessage = "The Mac returned an invalid pairing code."
+                    connectionMessage = "The controller returned an invalid pairing code."
                     return
                 }
                 #if DEBUG

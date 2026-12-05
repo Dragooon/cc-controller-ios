@@ -30,7 +30,7 @@ public enum AuthError: Error, Sendable, Equatable, LocalizedError {
         case .rateLimited: return "Too many unlock attempts. Wait a minute and try again."
         case .network(let message): return "Could not reach the Mac: \(message)"
         case .server(_, let message): return message
-        case .decoding(let message): return "The Mac returned an invalid response: \(message)"
+        case .decoding(let message): return "The controller returned an invalid response: \(message)"
         case .locked: return "Unlock this device to continue."
         case .notEnrolled: return "This device is not enrolled. Pair it with the Mac first."
         case .biometric(let message): return message

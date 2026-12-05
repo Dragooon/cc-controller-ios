@@ -27,11 +27,14 @@ extension EnvironmentValues {
     @Entry var voiceRecordings: VoiceRecordingsAccess? = nil
 }
 
-/// Adds Read aloud and Copy reply to an assistant reply's long-press menu, when the host can speak.
+/// Adds Read aloud, Copy reply and Select text to an assistant reply's long-press menu, when the host can speak.
+/// The menu takes the long press that would otherwise select a paragraph, so Select text opens the reply in a sheet
+/// where any part of it can be selected (Shitiz, 5 Dec: "I can't copy text anymore").
 struct ReadAloudMenu: ViewModifier {
     let text: String
     let id: String
     @Environment(\.readAloud) private var readAloud
+    @State private var selectingText = false
 
     func body(content: Content) -> some View {
         if let readAloud, !text.isEmpty {
@@ -48,6 +51,12 @@ struct ReadAloudMenu: ViewModifier {
                 Button { UIPasteboard.general.string = text } label: {
                     Label("Copy reply", systemImage: "doc.on.doc")
                 }
+                Button { selectingText = true } label: {
+                    Label("Select text", systemImage: "selection.pin.in.out")
+                }
+            }
+            .sheet(isPresented: $selectingText) {
+                SelectTextSheet(markdown: text)
             }
         } else {
             content
