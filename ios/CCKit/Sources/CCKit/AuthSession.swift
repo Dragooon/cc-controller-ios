@@ -202,7 +202,7 @@ public final class AuthSession {
             return .success(())
         } catch {
             let mapped = asAuthError(error)
-            if mapped == .unknownSecret {
+            if mapped == .unknownSecret || mapped == .deviceExpired {
                 await prepareForRepair()
             } else {
                 state = .failed(mapped)

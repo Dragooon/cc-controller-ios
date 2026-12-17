@@ -64,6 +64,12 @@ final class AuthTests: XCTestCase {
         catch let error as AuthError { guard case .loginRequired = error else { return XCTFail("Expected login-required enrollment failure") } }
         do { _ = try await client.login(secret: "secret"); XCTFail("Expected unknown secret") }
         catch let error as AuthError { guard case .unknownSecret = error else { return XCTFail("Expected unknown secret") } }
+        // A controller that dropped this device for 30 days unused says so by code; the text keeps the old words.
+        AuthURLProtocol.handler = { _ in
+            AuthURLProtocol.json(401, body: Data("{\"error\":\"Device pairing expired (unknown device secret)\",\"code\":\"device_expired\"}".utf8))
+        }
+        do { _ = try await client.login(secret: "secret"); XCTFail("Expected an expired pairing") }
+        catch let error as AuthError { guard case .deviceExpired = error else { return XCTFail("Expected an expired pairing, got \(error)") } }
         AuthURLProtocol.handler = { _ in AuthURLProtocol.json(500, body: Data("{\"error\":\"legacy pairing text\",\"code\":\"pairing_expired\"}".utf8)) }
         do { _ = try await client.startPairing(deviceName: "iPhone"); XCTFail("Expected code-first pairing failure") }
         catch let error as AuthError { guard case .pairingExpired = error else { return XCTFail("Expected code-first pairing failure") } }
@@ -184,6 +190,15 @@ final class AuthTests: XCTestCase {
         let auth = AuthSession(serverURL: URL(string: "http://localhost:47832")!, credentials: credentials, session: AuthURLProtocol.session)
         guard case .failure(.unknownSecret) = await auth.unlock() else { return XCTFail("Expected revoked-secret failure") }
         XCTAssertEqual(auth.state, .unpaired)
+        AuthURLProtocol.handler = { request in
+            if request.url?.path == "/api/auth/native/login" {
+                return AuthURLProtocol.json(401, body: Data("{\"error\":\"Device pairing expired (unknown device secret)\",\"code\":\"device_expired\"}".utf8))
+            }
+            return AuthURLProtocol.json(Data("{}".utf8))
+        }
+        let lapsed = AuthSession(serverURL: URL(string: "http://localhost:47832")!, credentials: InMemoryCredentialStore(deviceToken: "device", nativeSecret: "lapsed"), session: AuthURLProtocol.session)
+        guard case .failure(.deviceExpired) = await lapsed.unlock() else { return XCTFail("Expected an expired pairing") }
+        XCTAssertEqual(lapsed.state, .unpaired, "an expired pairing goes to pairing again, like a revoked one")
         let deviceToken = try await credentials.getDeviceToken()
         let nativeSecret = try await credentials.getNativeSecret()
         XCTAssertEqual(deviceToken, "device")

@@ -8,6 +8,8 @@ public enum AuthError: Error, Sendable, Equatable, LocalizedError {
     case enrollmentWindowClosed
     case alreadyEnrolled(deviceName: String?)
     case unknownSecret
+    /// The controller dropped this device after 30 days without a login (code device_expired).
+    case deviceExpired
     case rateLimited
     case network(String)
     case server(status: Int, message: String)
@@ -27,6 +29,7 @@ public enum AuthError: Error, Sendable, Equatable, LocalizedError {
             let name = deviceName.map { "\($0)" } ?? "this device"
             return "\(name) is already enrolled. Run cc-gateway revoke \(name) on the Mac and pair again."
         case .unknownSecret: return "This device secret was revoked. Pair this device again on the Mac."
+        case .deviceExpired: return "This device's pairing expired after 30 days without a sign-in. Pair it again."
         case .rateLimited: return "Too many unlock attempts. Wait a minute and try again."
         case .network(let message): return "Could not reach the Mac: \(message)"
         case .server(_, let message): return message
@@ -162,6 +165,7 @@ public final class AuthClient: Sendable {
         case "enrol_window_closed": return .enrollmentWindowClosed
         case "already_enrolled": return .alreadyEnrolled(deviceName: nil)
         case "rate_limited": return .rateLimited
+        case "device_expired": return .deviceExpired
         case "unauthorized":
             return status == 401 && message.localizedCaseInsensitiveContains("unknown device secret") ? .unknownSecret : .loginRequired
         case "invalid": return .server(status: status, message: message)

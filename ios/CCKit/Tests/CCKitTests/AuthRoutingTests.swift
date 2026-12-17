@@ -10,6 +10,13 @@ final class AuthRoutingTests: XCTestCase {
         )
     }
 
+    func testAnExpiredPairingRequestsRepairAndSaysWhy() {
+        XCTAssertEqual(
+            unlockRoute(for: .deviceExpired),
+            .rePair(message: "This iPhone's pairing expired after 30 days without a sign-in. Pair again to continue.")
+        )
+    }
+
     func testNotEnrolledRequestsRepair() {
         XCTAssertEqual(
             unlockRoute(for: .notEnrolled),

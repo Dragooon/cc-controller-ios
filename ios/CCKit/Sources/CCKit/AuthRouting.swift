@@ -11,6 +11,8 @@ public func unlockRoute(for error: AuthError) -> UnlockRoute {
         return .rePair(message: "This iPhone was removed on the Mac. Pair again to continue.")
     case .notEnrolled:
         return .rePair(message: "Face ID changed on this iPhone. Pair again to continue.")
+    case .deviceExpired:
+        return .rePair(message: "This iPhone's pairing expired after 30 days without a sign-in. Pair again to continue.")
     default:
         return .locked(message: faceIDFailureMessage(for: error))
     }
